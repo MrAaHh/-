@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信消息提示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        }
+        
+        body {
+            height: 100vh;
+            overflow: hidden;
+            background-color: #000;
+        }
+        
+        #background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('love1.png') no-repeat center center;
+            background-size: cover;
+            transition: filter 0.5s;
+        }
+        
+        #message-notification {
+            position: absolute;
+            top: 50px;
+            left: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 15px;
+            display: none;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transform: translateY(-20px);
+            opacity: 0;
+            transition: transform 0.5s, opacity 0.5s;
+            cursor: pointer;
+            z-index: 100;
+        }
+        
+        #message-notification.show {
+            display: flex;
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .app-icon {
+            width: 50px;
+            height: 50px;
+            background: #07c160;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            margin-right: 15px;
+        }
+        
+        .message-content {
+            flex: 1;
+        }
+        
+        .message-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .message-text {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            align-self: flex-start;
+        }
+        
+        .loading-text {
+            position: absolute;
+            bottom: 30%;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 16px;
+            opacity: 0.8;
+        }
+        
+        .settings-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 300;
+        }
+        
+        .settings-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .settings-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+        
+        .customization-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 400;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .panel-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        .panel-content h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .panel-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        .panel-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-confirm {
+            background: #07c160;
+            color: white;
+        }
+        
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .notification-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="background-container"></div>
+    
+    <div class="loading-text">正在加载...</div>
+    
+    <div id="message-notification">
+        <div class="app-icon">
+            <i class="fab fa-weixin"></i>
+        </div>
+        <div class="message-content">
+            <div class="message-title">男朋友 我的！</div>
+            <div class="message-text">爱你 佳宝！</div>
+        </div>
+        <div class="message-time">现在</div>
+    </div>
+    
+    <div class="settings-panel">
+        <div class="settings-btn" id="settingsBtn">
+            <i class="fas fa-cog"></i>
+        </div>
+    </div>
+    
+    <div class="customization-panel" id="customizationPanel">
+        <div class="panel-content">
+            <h2>自定义设置</h2>
+            
+            <div class="form-group">
+                <label for="bgImageInput">背景图片URL</label>
+                <input type="text" id="bgImageInput" placeholder="输入背景图片链接" value="love1.png">
+            </div>
+            
+            <div class="form-group">
+                <label for="delayInput">消息显示延迟(秒)</label>
+                <input type="number" id="delayInput" placeholder="输入延迟时间" value="3" min="1" max="10">
+            </div>
+            
+            <div class="form-group">
+                <label for="messageTitleInput">消息标题</label>
+                <input type="text" id="messageTitleInput" placeholder="输入消息标题" value="男朋友 我的！">
+            </div>
+            
+            <div class="form-group">
+                <label for="messageTextInput">消息内容</label>
+                <input type="text" id="messageTextInput" placeholder="输入消息内容" value="爱你 佳宝！">
+            </div>
+            
+            <div class="panel-buttons">
+                <button class="panel-btn btn-cancel" id="cancelBtn">取消</button>
+                <button class="panel-btn btn-confirm" id="confirmBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面元素
+        const backgroundContainer = document.getElementById('background-container');
+        const messageNotification = document.getElementById('message-notification');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const customizationPanel = document.getElementById('customizationPanel');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        
+        // 表单元素
+        const bgImageInput = document.getElementById('bgImageInput');
+        const delayInput = document.getElementById('delayInput');
+        const messageTitleInput = document.getElementById('messageTitleInput');
+        const messageTextInput = document.getElementById('messageTextInput');
+        
+        // 默认配置
+        const defaultConfig = {
+            bgImage: 'love1.png',
+            delay: 3,
+            messageTitle: '男朋友 我的！',
+            messageText: '爱你 佳宝！'
+        };
+        
+        // 初始化页面
+        function initializePage() {
+            // 从本地存储加载用户配置
+            const userConfig = JSON.parse(localStorage.getItem('wechatNotificationConfig')) || defaultConfig;
+            
+            // 应用配置
+            applyConfig(userConfig);
+            
+            // 设置延迟显示消息
+            setTimeout(() => {
+                showMessageNotification();
+            }, userConfig.delay * 1000);
+        }
+        
+        // 应用配置
+        function applyConfig(config) {
+            // 设置背景图片
+            backgroundContainer.style.backgroundImage = `url('${config.bgImage}')`;
+            bgImageInput.value = config.bgImage;
+            
+            // 设置消息内容
+            document.querySelector('.message-title').textContent = config.messageTitle;
+            document.querySelector('.message-text').textContent = config.messageText;
+            messageTitleInput.value = config.messageTitle;
+            messageTextInput.value = config.messageText;
+            
+            // 设置延迟
+            delayInput.value = config.delay;
+        }
+        
+        // 显示消息通知
+        function showMessageNotification() {
+            messageNotification.classList.add('show');
+            messageNotification.classList.add('notification-animation');
+            
+            // 添加点击事件 - 修改为跳转到1.html
+            messageNotification.addEventListener('click', function() {
+                // 跳转到1.html页面
+                window.location.href = '1.html';
+            });
+        }
+        
+        // 设置面板控制
+        settingsBtn.addEventListener('click', function() {
+            customizationPanel.style.display = 'flex';
+        });
+        
+        cancelBtn.addEventListener('click', function() {
+            customizationPanel.style.display = 'none';
+        });
+        
+        confirmBtn.addEventListener('click', function() {
+            const userConfig = {
+                bgImage: bgImageInput.value || defaultConfig.bgImage,
+                delay: parseInt(delayInput.value) || defaultConfig.delay,
+                messageTitle: messageTitleInput.value || defaultConfig.messageTitle,
+                messageText: messageTextInput.value || defaultConfig.messageText
+            };
+            
+            // 保存到本地存储
+            localStorage.setItem('wechatNotificationConfig', JSON.stringify(userConfig));
+            
+            // 应用配置
+            applyConfig(userConfig);
+            
+            customizationPanel.style.display = 'none';
+            
+            // 重新加载页面以应用新配置
+            location.reload();
+        });
+        
+        // 初始化页面
+        initializePage();
+        
+        // 3秒后隐藏加载文本
+        setTimeout(() => {
+            document.querySelector('.loading-text').style.display = 'none';
+        }, 3000);
+    </script>
+</body>
+</html>
